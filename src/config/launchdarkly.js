@@ -233,8 +233,12 @@ export class LaunchDarklyConfigProvider extends ConfigProvider {
       throw new Error(`LaunchDarkly unreachable${this.initError ? `: ${this.initError}` : ''}`);
     }
 
-    // Provider name is case-sensitive from 0.4.0 and must match the variation:
+    // Provider name is case-sensitive from 0.4.0+ and must match the variation:
     // LaunchDarkly serves provider.name "Anthropic", not "anthropic".
+    // In @launchdarkly/ai-server 1.x, createHandler returns the wrapped handler
+    // that aiConfig({ key, handler }) expects, and OTel span content capture is
+    // enabled by default (call configure({ options: { captureContent: false } })
+    // if you need to suppress prompt/response text on spans).
     const handler = createHandler(['Anthropic', 'messages'], async (cfg, _userInput, _toolHandlers, variables) => {
       const systemMessages = (cfg.messages ?? []).filter((m) => m.role === 'system');
       // Same reason as the read path: invoke() forwards `variables` without

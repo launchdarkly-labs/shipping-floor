@@ -49,10 +49,28 @@ export function anthropicUsage(response) {
  *
  * @returns {Promise<{text: string, usage: object}>}
  */
+const ANTHROPIC_PARAM_ALLOWLIST = new Set([
+  'max_tokens',
+  'temperature',
+  'top_p',
+  'top_k',
+  'stop_sequences',
+]);
+
+function pickAnthropicParameters(parameters = {}) {
+  const allowed = {};
+  for (const [key, value] of Object.entries(parameters)) {
+    if (ANTHROPIC_PARAM_ALLOWLIST.has(key) && value !== undefined) {
+      allowed[key] = value;
+    }
+  }
+  return allowed;
+}
+
 export async function generatePattern({ model, parameters, system, user }) {
   const response = await getClient().messages.create({
     model,
-    ...parameters, // max_tokens, plus any temperature/top_p set in the config
+    ...pickAnthropicParameters(parameters),
     system,
     messages: [{ role: 'user', content: user }],
   });
