@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { init } from '@launchdarkly/node-server-sdk';
-import { config as aiConfig, createHandler, initClient, inspectConfig, parseTemplate } from '@launchdarkly/ai-server';
+import { config as aiConfig, createHandler, initClient, inspectConfig, parseTemplate, shutdown } from '@launchdarkly/ai-server';
 import { ConfigProvider } from './provider.js';
 import { generatePattern } from '../llm.js';
 import { parseSnippetDeclaration } from '../seed-material.js';
@@ -67,14 +67,22 @@ export class LaunchDarklyConfigProvider extends ConfigProvider {
     // The node client is still built here and handed to the AI SDK, rather
     // than letting it construct its own. This provider calls track(),
     // variation(), and variationDetail() directly, and those need the same
-    // client the AI calls evaluate against.
+    // client the AI calls evaluate against. Passing `{ sdkKey }` ensures
+    // telemetry resolves `launchdarkly.project_id` even when `LAUNCHDARKLY_SDK_KEY`
+    // is used instead of `LD_SDK_KEY`.
+    //
+    // Note: when using LaunchDarkly's OpenTelemetry telemetry (`@launchdarkly/ai-otel`)
+    // with provider handlers, judges, or evaluations, prompt and completion content
+    // is captured on spans by default. To opt out, call
+    // `configure({ options: { captureContent: false } })` once at process startup
+    // before the first AI invocation.
     this.ldClient = init(sdkKey);
     this.aiReady = false;
     this.initError = null;
     this.ready = this.ldClient
       .waitForInitialization({ timeout: 10 })
       .then(async () => {
-        await initClient(this.ldClient);
+        await initClient(this.ldClient, { sdkKey });
         this.aiReady = true;
       })
       .catch((error) => {
@@ -150,7 +158,7 @@ export class LaunchDarklyConfigProvider extends ConfigProvider {
     // goes through generate() below.
     const { enabled, config: cfg, meta } = await inspectConfig(configKey, ldContext);
 
-    if (!enabled || !cfg) {
+    if (!enabled) {
       return {
         ...base,
         enabled: false,
@@ -161,6 +169,21 @@ export class LaunchDarklyConfigProvider extends ConfigProvider {
         systemBase: '',
         snippets: [],
         variationKey: '',
+      };
+    }
+
+    if (!cfg) {
+      return {
+        ...base,
+        enabled: true,
+        valid: false,
+        invalidReason: 'config variation payload failed schema validation',
+        source: 'launchdarkly (invalid)',
+        model: { name: null, parameters: {} },
+        systemBase: '',
+        snippets: [],
+        variationKey: meta?.variationKey ?? '',
+        variationVersion: meta?.version,
       };
     }
 
@@ -186,9 +209,10 @@ export class LaunchDarklyConfigProvider extends ConfigProvider {
     const snippets = parseSnippetDeclaration(systemMessages[1]?.content) ?? [];
 
     // `gain_ceiling` and `strict_gain_ceiling` live in model.parameters so
-    // that LaunchDarkly stays the source of truth for the invariant. They
-    // MUST be pulled out here: src/llm.js spreads parameters straight into
-    // the Anthropic request body, and an unknown body parameter is a 400.
+    // that LaunchDarkly stays the source of truth for the invariant. Pull them
+    // out here as app-level guardrail fields; src/llm.js also allowlists
+    // Anthropic request parameters via pickAnthropicParameters() so custom keys
+    // never reach the Anthropic API.
     const { gain_ceiling: gainCeiling, strict_gain_ceiling: strictGainCeiling, ...parameters } =
       cfg.model?.parameters ?? {};
 
@@ -236,9 +260,7 @@ export class LaunchDarklyConfigProvider extends ConfigProvider {
     // Provider name is case-sensitive from 0.4.0+ and must match the variation:
     // LaunchDarkly serves provider.name "Anthropic", not "anthropic".
     // In @launchdarkly/ai-server 1.x, createHandler returns the wrapped handler
-    // that aiConfig({ key, handler }) expects, and OTel span content capture is
-    // enabled by default (call configure({ options: { captureContent: false } })
-    // if you need to suppress prompt/response text on spans).
+    // that aiConfig({ key, handler }) expects.
     const handler = createHandler(['Anthropic', 'messages'], async (cfg, _userInput, _toolHandlers, variables) => {
       const systemMessages = (cfg.messages ?? []).filter((m) => m.role === 'system');
       // Same reason as the read path: invoke() forwards `variables` without
@@ -251,9 +273,9 @@ export class LaunchDarklyConfigProvider extends ConfigProvider {
         throw new Error(invalidReason);
       }
 
-      // gain_ceiling and strict_gain_ceiling MUST come out before the rest is
-      // spread into the Anthropic request body; an unknown body parameter is
-      // a 400.
+      // Separate app-level gain ceiling fields before forwarding model
+      // parameters; src/llm.js also allowlists Anthropic parameters via
+      // pickAnthropicParameters() so custom keys never trigger a 400.
       const { gain_ceiling: _g, strict_gain_ceiling: _s, ...parameters } = cfg.model?.parameters ?? {};
 
       const { text, usage } = await generatePattern({
@@ -345,6 +367,14 @@ export class LaunchDarklyConfigProvider extends ConfigProvider {
   }
 
   async close() {
+    if (this.aiReady) {
+      try {
+        await shutdown();
+      } catch {
+        /* best effort */
+      }
+      return;
+    }
     try {
       await this.ldClient.flush();
     } catch {
