@@ -36,8 +36,8 @@ can hear it close in about ten seconds.
 
 **The application contains no music.** Not a groove rule, not a synth recipe,
 not a gain ceiling. Every word of every agent's musical vocabulary is a
-versioned [prompt snippet](https://launchdarkly.com/docs/home/agentcontrol/snippets)
-in LaunchDarkly, composed server-side into an AgentControl config variation.
+versioned [prompt snippet](https://launchdarkly.com/docs/home/agentcontrol/snippets?utm_source=github&utm_medium=referral&utm_campaign=devrel_fy27&utm_content=scarlett_shipping_floor)
+in LaunchDarkly, composed server-side into an AI config variation.
 
 Which vocabulary an agent gets is **a targeting decision**, not a decision this
 code makes and no longer a decision the model makes either. Changing the
@@ -297,4 +297,9 @@ the minimum cacheable prefix, so `cache_control` would silently no-op.
   official [Strudel documentation](https://strudel.cc/learn) and on
   [calvinw/strudel-llm-docs](https://github.com/calvinw/strudel-llm-docs).
 - Model, parameters, prompts, and all musical vocabulary are delivered by
-  [LaunchDarkly](https://launchdarkly.com/docs/home/agentcontrol).
+  [LaunchDarkly](https://launchdarkly.com/docs/home/agentcontrol?utm_source=github&utm_medium=referral&utm_campaign=devrel_fy27&utm_content=scarlett_shipping_floor)
+  using `@launchdarkly/ai-server` 1.x. When using LaunchDarkly's OpenTelemetry
+  telemetry (`@launchdarkly/ai-otel`) with provider handlers, judges, or
+  evaluations, span content capture defaults to `true`; call
+  `configure({ options: { captureContent: false } })` once at process startup
+  before the first AI invocation to opt out.

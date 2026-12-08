@@ -4,7 +4,8 @@ Shipping Floor: three AI musicians (drummer, bassist, keys) generate Strudel pat
 
 ## Setup and commands
 
-- Node ≥ 22.9, ES modules, no build step. `npm install`, then `cp .env.example .env` (`ANTHROPIC_API_KEY`, `LAUNCHDARKLY_SDK_KEY`, `LAUNCHDARKLY_PROJECT_KEY`).
+- Node ≥ 22.9, ES modules, no build step. `npm install`, then `cp .env.example .env` (`ANTHROPIC_API_KEY`, `LAUNCHDARKLY_SDK_KEY` or `LD_SDK_KEY`, `LAUNCHDARKLY_PROJECT_KEY`).
+- Uses `@launchdarkly/ai-server` 1.x (`^1.2.0`). `createHandler()` returns the wrapped handler passed to `aiConfig({ key, handler })`, `src/llm.js` allowlists Anthropic parameters before calling `messages.create()`, and when using `@launchdarkly/ai-otel` with provider handlers, judges, or evaluations, span content capture defaults to `true` (opt out by calling `configure({ options: { captureContent: false } })` once at process startup before the first AI invocation).
 - `npm test` runs offline with no keys. Run it before every commit; done means all tests pass.
 - `npm run seed` validates `seed/` offline and prints what LaunchDarkly must contain. `npm run seed -- --verify` evaluates every config through the SDK and reports what is actually served. Neither creates anything.
 - `npm start` runs a preflight and refuses to start unless LaunchDarkly serves usable configs. That loud failure is intentional.

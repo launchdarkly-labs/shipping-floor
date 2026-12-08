@@ -15,8 +15,9 @@ function getClient() {
  *
  * Anthropic already names these input_tokens/output_tokens, which is one of
  * the spellings the SDK recognises. It derives the total itself, so none is
- * reported here. (Node has no Anthropic provider package, so the call is
- * wrapped in a custom handler.)
+ * reported here. (While `@launchdarkly/ai-claude-messages` exists in 1.x, this
+ * tutorial wraps `@anthropic-ai/sdk` in a custom handler so it can strip
+ * custom gain-ceiling parameters and call Messages directly.)
  */
 export function anthropicUsage(response) {
   const usage = response.usage ?? {};
@@ -49,10 +50,29 @@ export function anthropicUsage(response) {
  *
  * @returns {Promise<{text: string, usage: object}>}
  */
+const ANTHROPIC_PARAM_ALLOWLIST = new Set([
+  'max_tokens',
+  'temperature',
+  'top_p',
+  'top_k',
+  'stop_sequences',
+]);
+
+function pickAnthropicParameters(parameters = {}) {
+  const allowed = {};
+  for (const [key, value] of Object.entries(parameters)) {
+    if (ANTHROPIC_PARAM_ALLOWLIST.has(key) && value !== undefined) {
+      allowed[key] = value;
+    }
+  }
+  return allowed;
+}
+
 export async function generatePattern({ model, parameters, system, user }) {
   const response = await getClient().messages.create({
     model,
-    ...parameters, // max_tokens, plus any temperature/top_p set in the config
+    max_tokens: 500,
+    ...pickAnthropicParameters(parameters),
     system,
     messages: [{ role: 'user', content: user }],
   });
