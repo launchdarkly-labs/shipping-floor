@@ -298,8 +298,10 @@ the minimum cacheable prefix, so `cache_control` would silently no-op.
   [calvinw/strudel-llm-docs](https://github.com/calvinw/strudel-llm-docs).
 - Model, parameters, prompts, and all musical vocabulary are delivered by
   [LaunchDarkly](https://launchdarkly.com/docs/home/agentcontrol?utm_source=github&utm_medium=referral&utm_campaign=devrel_fy27&utm_content=scarlett_shipping_floor)
-  using `@launchdarkly/ai-server` 1.x. When using LaunchDarkly's OpenTelemetry
-  telemetry (`@launchdarkly/ai-otel`) with provider handlers, judges, or
-  evaluations, span content capture defaults to `true`; call
+  using `@launchdarkly/ai-server` 1.x. When you install `@launchdarkly/ai-otel`
+  to add the OpenTelemetry packages for telemetry, spans carry prompt and
+  completion content by default for provider handlers, custom handlers built
+  with `createHandler()`, judges, and evaluations unless a handler opts out. To
+  opt out globally, import `configure` from `@launchdarkly/ai-server` and call
   `configure({ options: { captureContent: false } })` once at process startup
-  before the first AI invocation to opt out.
+  before the first AI invocation.
