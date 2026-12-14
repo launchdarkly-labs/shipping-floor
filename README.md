@@ -36,7 +36,7 @@ can hear it close in about ten seconds.
 
 **The application contains no music.** Not a groove rule, not a synth recipe,
 not a gain ceiling. Every word of every agent's musical vocabulary is a
-versioned [prompt snippet](https://launchdarkly.com/docs/home/agentcontrol/snippets?utm_source=github&utm_medium=referral&utm_campaign=devrel_fy27&utm_content=scarlett_shipping_floor)
+versioned [prompt snippet](https://launchdarkly.com/docs/home/agentcontrol/snippets?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=agent_control&utm_content=shipping_floor_readme)
 in LaunchDarkly, composed server-side into an AI config variation.
 
 Which vocabulary an agent gets is **a targeting decision**, not a decision this
@@ -297,7 +297,7 @@ the minimum cacheable prefix, so `cache_control` would silently no-op.
   official [Strudel documentation](https://strudel.cc/learn) and on
   [calvinw/strudel-llm-docs](https://github.com/calvinw/strudel-llm-docs).
 - Model, parameters, prompts, and all musical vocabulary are delivered by
-  [LaunchDarkly](https://launchdarkly.com/docs/home/agentcontrol?utm_source=github&utm_medium=referral&utm_campaign=devrel_fy27&utm_content=scarlett_shipping_floor)
+  [LaunchDarkly](https://launchdarkly.com/docs/home/agentcontrol?utm_source=github&utm_medium=sample_repo&utm_campaign=devrel&utm_term=agent_control&utm_content=shipping_floor_readme)
   using `@launchdarkly/ai-server` 1.x. When you install `@launchdarkly/ai-otel`
   to add the OpenTelemetry packages for telemetry, spans carry prompt and
   completion content by default for provider handlers, custom handlers built
